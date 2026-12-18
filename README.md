@@ -47,4 +47,4 @@ Aplikacja internetowa do rejestracji czasu pracy (RCP) zbudowana w **ASP.NET Cor
 - **Karty startowe:** `77781165` (aktywna), `33B83638` (zablokowana)
 
 ## Dokumentacja
-Pełny opis systemu, diagram ERD, instrukcja uruchomienia, zrzuty ekranu aplikacji oraz schemat połączeń czytnika RFID (ESP32) znajdują się w pliku `Dokumentacja.docx`.
+Pełny opis systemu, diagram ERD, instrukcja uruchomienia, zrzuty ekranu aplikacji oraz schemat połączeń czytnika RFID (ESP32) znajdują się w pliku `Dokumentacja.pdf`.
