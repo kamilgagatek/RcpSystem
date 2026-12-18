@@ -1,0 +1,101 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model List<RcpSystem.Models.RfidCard>
+
+@{
+    ViewData["Title"] = "Karty RFID";
+    var usersSelectList = ViewBag.UsersSelectList as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+}
+
+<div class="mb-3">
+    <h1 class="page-title">Karty RFID</h1>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel-header">
+        <h2 class="panel-title">Dodaj nową kartę</h2>
+    </div>
+    <div class="panel-body">
+        <form asp-action="CreateCard" method="post" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="cardUid" class="form-label">Numer UID</label>
+                <input type="text" id="cardUid" name="cardUid" class="form-control" maxlength="32" placeholder="np. 77781165" required />
+            </div>
+            <div class="col-md-5">
+                <label for="userId" class="form-label">Pracownik</label>
+                <select id="userId" name="userId" class="form-select" asp-items="usersSelectList" required>
+                    <option value="">Wybierz użytkownika</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-teal w-100">Dodaj kartę</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel overflow-hidden">
+    @if (!Model.Any())
+    {
+        <div class="panel-body text-muted small">Brak zarejestrowanych kart.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">UID</th>
+                        <th>Pracownik</th>
+                        <th>Przypisano</th>
+                        <th>Status</th>
+                        <th class="text-end pe-3">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var rfidCard in Model)
+                    {
+                        <tr>
+                            <td class="ps-3 font-monospace">@rfidCard.CardUid</td>
+                            <td>
+                                @if (rfidCard.User != null)
+                                {
+                                    <span class="fw-medium">@rfidCard.User.FirstName @rfidCard.User.LastName</span>
+                                    <div class="small text-muted">@rfidCard.User.Email</div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">@rfidCard.UserId</span>
+                                }
+                            </td>
+                            <td>@rfidCard.AssignedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                @if (rfidCard.IsActive)
+                                {
+                                    <span class="status-text"><span class="status-dot ok"></span>Aktywna</span>
+                                }
+                                else
+                                {
+                                    <span class="status-text text-muted"><span class="status-dot off"></span>Zablokowana</span>
+                                }
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex gap-2">
+                                    <form asp-action="ToggleCardStatus" method="post">
+                                        <input type="hidden" name="cardId" value="@rfidCard.Id" />
+                                        <button type="submit" class="btn btn-sm btn-action">
+                                            @(rfidCard.IsActive ? "Zablokuj" : "Aktywuj")
+                                        </button>
+                                    </form>
+                                    <form asp-action="DeleteCard" method="post" onsubmit="return confirm('Usunąć kartę @rfidCard.CardUid?');">
+                                        <input type="hidden" name="cardId" value="@rfidCard.Id" />
+                                        <button type="submit" class="btn btn-sm btn-action-danger">Usuń</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,56 @@
+@model RcpSystem.Models.ApplicationUser
+@{
+    ViewData["Title"] = "Moje konto";
+    string roleLabel = ViewBag.RoleLabel as string ?? "Pracownik";
+}
+
+<div class="mb-4">
+    <h1 class="page-title">Moje konto</h1>
+</div>
+
+<div class="row g-3" style="max-width: 860px;">
+    <div class="col-md-5">
+        <div class="panel h-100">
+            <div class="panel-header">
+                <h2 class="panel-title">Dane konta</h2>
+            </div>
+            <div class="panel-body">
+                <dl class="mb-0 small">
+                    <dt class="text-muted fw-normal">Imię i nazwisko</dt>
+                    <dd class="fw-semibold mb-3">@Model.FirstName @Model.LastName</dd>
+
+                    <dt class="text-muted fw-normal">Adres e-mail</dt>
+                    <dd class="fw-semibold mb-3">@Model.Email</dd>
+
+                    <dt class="text-muted fw-normal">Rola</dt>
+                    <dd class="fw-semibold mb-0">@roleLabel</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Zmiana hasła</h2>
+            </div>
+            <div class="panel-body">
+                <form asp-action="ChangePassword" method="post">
+                    <div class="mb-3">
+                        <label for="currentPassword" class="form-label">Obecne hasło</label>
+                        <input type="password" id="currentPassword" name="currentPassword" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="newPassword" class="form-label">Nowe hasło</label>
+                        <input type="password" id="newPassword" name="newPassword" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirmPassword" class="form-label">Powtórz nowe hasło</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword" class="form-control" required />
+                    </div>
+                    <button type="submit" class="btn btn-teal">Zapisz nowe hasło</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

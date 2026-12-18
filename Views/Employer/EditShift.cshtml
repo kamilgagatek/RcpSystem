@@ -1,0 +1,43 @@
+@model RcpSystem.Models.Shift
+
+@{
+    ViewData["Title"] = "Edycja dnia";
+}
+
+<div class="mb-3">
+    <h1 class="page-title">Edycja wpisu</h1>
+</div>
+
+<div class="panel" style="max-width: 520px;">
+    <div class="panel-body">
+        <form asp-action="EditShift" method="post">
+            <input type="hidden" name="id" value="@Model.Id" />
+
+            <div class="mb-3">
+                <label for="departmentName" class="form-label">Dział</label>
+                <input type="text" id="departmentName" name="departmentName" class="form-control" maxlength="50" value="@Model.DepartmentName" required />
+            </div>
+
+            <div class="mb-3">
+                <label for="date" class="form-label">Data</label>
+                <input type="date" id="date" name="date" class="form-control" value="@Model.Date.ToString("yyyy-MM-dd")" required />
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-6">
+                    <label for="startTime" class="form-label">Od</label>
+                    <input type="time" id="startTime" name="startTime" class="form-control" value="@Model.StartTime.ToString(@"hh\:mm")" required />
+                </div>
+                <div class="col-6">
+                    <label for="endTime" class="form-label">Do</label>
+                    <input type="time" id="endTime" name="endTime" class="form-control" value="@Model.EndTime.ToString(@"hh\:mm")" required />
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-teal">Zapisz</button>
+                <a asp-action="Shifts" class="btn btn-action">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</div>

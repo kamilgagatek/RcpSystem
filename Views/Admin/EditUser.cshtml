@@ -1,0 +1,56 @@
+@model RcpSystem.Models.ApplicationUser
+
+@{
+    ViewData["Title"] = "Edycja konta";
+    string currentRole = ViewBag.CurrentRole as string ?? "Employee";
+    string[] availableRoles = ViewBag.AvailableRoles as string[] ?? new[] { "Employee", "Employer", "Admin" };
+}
+
+<div class="mb-3">
+    <h1 class="page-title">Edycja użytkownika</h1>
+</div>
+
+<div class="panel" style="max-width: 520px;">
+    <div class="panel-body">
+        <form asp-action="EditUser" method="post">
+            <input type="hidden" name="id" value="@Model.Id" />
+
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label for="firstName" class="form-label">Imię</label>
+                    <input type="text" id="firstName" name="firstName" class="form-control" maxlength="50" value="@Model.FirstName" required />
+                </div>
+                <div class="col-6">
+                    <label for="lastName" class="form-label">Nazwisko</label>
+                    <input type="text" id="lastName" name="lastName" class="form-control" maxlength="50" value="@Model.LastName" required />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="email" class="form-label">E-mail</label>
+                <input type="email" id="email" name="email" class="form-control" value="@Model.Email" required />
+            </div>
+
+            <div class="mb-4">
+                <label for="role" class="form-label">Rola</label>
+                <select id="role" name="role" class="form-select">
+                    @foreach (var roleOption in availableRoles)
+                    {
+                        string roleLabel = roleOption switch
+                        {
+                            "Admin" => "Administrator",
+                            "Employer" => "Pracodawca",
+                            _ => "Pracownik"
+                        };
+                        <option value="@roleOption" selected="@(currentRole == roleOption)">@roleLabel</option>
+                    }
+                </select>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-teal">Zapisz</button>
+                <a asp-action="Users" class="btn btn-action">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</div>

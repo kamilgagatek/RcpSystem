@@ -1,0 +1,224 @@
+@model List<RcpSystem.Models.DailyAttendanceReportRow>
+
+@{
+    ViewData["Title"] = "Raport dzienny";
+    var chartLabels = ViewBag.ChartLabels as List<string> ?? new List<string>();
+    var chartValues = ViewBag.ChartValues as List<int> ?? new List<int>();
+    string chartUnit = ViewBag.ChartUnit as string ?? "min";
+    string chartTitle = ViewBag.ChartTitle as string ?? "Działy";
+    int totalMinutes = ViewBag.TotalMinutes is int m ? m : 0;
+    int totalScans = ViewBag.TotalScans is int s ? s : 0;
+    int totalHours = totalMinutes / 60;
+    int remainingTotalMinutes = totalMinutes % 60;
+    var currentlyPresent = ViewBag.CurrentlyPresent as List<RcpSystem.Models.CurrentlyPresentRow> ?? new List<RcpSystem.Models.CurrentlyPresentRow>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="page-title">Raport dzienny</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="WorkLogs" class="btn btn-action btn-sm">Odbicia</a>
+        <a asp-action="AuditLogs" class="btn btn-action btn-sm">Historia zmian</a>
+    </div>
+</div>
+
+<div class="metric-row mb-4">
+    <div class="metric-box">
+        <div class="metric-label">Obecnie w pracy</div>
+        <div class="metric-value">@currentlyPresent.Count</div>
+    </div>
+    <div class="metric-box">
+        <div class="metric-label">Łączny czas pracy</div>
+        <div class="metric-value">
+            @if (totalMinutes >= 60)
+            {
+                <span>@totalHours h @remainingTotalMinutes.ToString("D2") m</span>
+            }
+            else
+            {
+                <span>@totalMinutes min</span>
+            }
+        </div>
+    </div>
+    <div class="metric-box">
+        <div class="metric-label">Liczba odbić</div>
+        <div class="metric-value">@totalScans</div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <div class="panel-header">
+                <h2 class="panel-title">Obecnie w pracy</h2>
+                <span class="small text-muted">@DateTime.UtcNow.ToString("yyyy-MM-dd")</span>
+            </div>
+            @if (!currentlyPresent.Any())
+            {
+                <div class="panel-body text-muted small">Brak osób aktualnie zalogowanych w pracy.</div>
+            }
+            else
+            {
+                <ul class="present-list">
+                    @foreach (var person in currentlyPresent)
+                    {
+                        <li class="present-item">
+                            <div>
+                                <span class="fw-medium">@person.FullName</span>
+                                <span class="text-muted ms-2">@person.DepartmentName</span>
+                            </div>
+                            <span class="text-muted small">od @person.EnteredAt.ToString("HH:mm")</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <div class="panel-header">
+                <h2 class="panel-title">@chartTitle</h2>
+            </div>
+            <div class="panel-body d-flex flex-column align-items-center" id="departmentChartContainer">
+                <svg id="departmentPieChart" viewBox="0 0 200 200" width="180" height="180" aria-label="Wykres kołowy działów"></svg>
+                <div id="departmentChartLegend" class="w-100 mt-3 d-flex flex-column gap-1"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel overflow-hidden">
+    <div class="panel-header">
+        <h2 class="panel-title">Zestawienie dzienne</h2>
+    </div>
+    @if (!Model.Any())
+    {
+        <div class="panel-body text-muted small">Brak zapisanych odbić.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Data</th>
+                        <th>Pracownik</th>
+                        <th>Dział</th>
+                        <th>Wejście</th>
+                        <th>Wyjście</th>
+                        <th class="text-center">Skanów</th>
+                        <th class="text-end pe-3">Czas pracy</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reportRow in Model)
+                    {
+                        int workedMinutes = reportRow.WorkedMinutes ?? 0;
+                        int hours = workedMinutes / 60;
+                        int remainingMinutes = workedMinutes % 60;
+
+                        <tr>
+                            <td class="ps-3">@reportRow.WorkDate.ToString("yyyy-MM-dd")</td>
+                            <td class="fw-medium">@reportRow.FirstName @reportRow.LastName</td>
+                            <td>@reportRow.DepartmentName</td>
+                            <td>@(reportRow.FirstIn?.ToString("HH:mm:ss") ?? "-")</td>
+                            <td>@(reportRow.LastOut?.ToString("HH:mm:ss") ?? "-")</td>
+                            <td class="text-center">@reportRow.ScansCount</td>
+                            <td class="text-end pe-3 fw-medium">
+                                @if (workedMinutes >= 60)
+                                {
+                                    <span>@hours h @remainingMinutes.ToString("D2") m</span>
+                                }
+                                else
+                                {
+                                    <span>@workedMinutes min</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const labels = @Html.Raw(Json.Serialize(chartLabels));
+            const values = @Html.Raw(Json.Serialize(chartValues));
+            const unit = @Html.Raw(Json.Serialize(chartUnit));
+            const palette = ["#4d8b8b", "#355f63", "#7db1b1", "#5a768a", "#a2c9c3", "#4e5d61"];
+
+            const svg = document.getElementById("departmentPieChart");
+            const legend = document.getElementById("departmentChartLegend");
+            const container = document.getElementById("departmentChartContainer");
+
+            const items = labels
+                .map(function (label, index) { return { label: label, value: Number(values[index]) || 0 }; })
+                .filter(function (item) { return item.value > 0; });
+            const total = items.reduce(function (sum, item) { return sum + item.value; }, 0);
+
+            if (items.length === 0 || total <= 0) {
+                container.innerHTML = '<p class="text-muted small mb-0">Brak danych do wyświetlenia.</p>';
+                return;
+            }
+
+            const svgNs = "http://www.w3.org/2000/svg";
+            const cx = 100, cy = 100, r = 86;
+
+            function makeEl(tag, attrs) {
+                const el = document.createElementNS(svgNs, tag);
+                Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+                return el;
+            }
+
+            function polar(deg) {
+                const rad = (deg - 90) * Math.PI / 180;
+                return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+            }
+
+            function arc(start, end) {
+                const s = polar(end), e = polar(start);
+                const large = end - start <= 180 ? "0" : "1";
+                return ["M", cx, cy, "L", s.x, s.y, "A", r, r, 0, large, 0, e.x, e.y, "Z"].join(" ");
+            }
+
+            let angle = 0;
+            items.forEach(function (item, idx) {
+                const color = palette[idx % palette.length];
+                const share = item.value / total;
+                const pct = (share * 100).toFixed(1);
+                let shape;
+
+                if (items.length === 1) {
+                    shape = makeEl("circle", { cx: cx, cy: cy, r: r, fill: color });
+                } else {
+                    const sweep = share * 360;
+                    shape = makeEl("path", {
+                        d: arc(angle, angle + sweep),
+                        fill: color,
+                        stroke: "#ffffff",
+                        "stroke-width": "1.5"
+                    });
+                    angle += sweep;
+                }
+
+                const title = makeEl("title", {});
+                title.textContent = item.label + ": " + item.value + " " + unit + " (" + pct + "%)";
+                shape.appendChild(title);
+                svg.appendChild(shape);
+
+                const row = document.createElement("div");
+                row.className = "d-flex justify-content-between align-items-center small";
+                row.innerHTML =
+                    '<span class="d-flex align-items-center gap-2">' +
+                    '<span style="width:9px;height:9px;border-radius:2px;display:inline-block;background:' + color + ';"></span>' +
+                    '<span></span></span><span class="text-muted"></span>';
+                row.querySelector("span > span:nth-child(2)").textContent = item.label;
+                row.querySelector("span.text-muted").textContent = item.value + " " + unit + " (" + pct + "%)";
+                legend.appendChild(row);
+            });
+        })();
+    </script>
+}

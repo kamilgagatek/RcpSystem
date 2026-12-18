@@ -1,0 +1,51 @@
+@model List<RcpSystem.Models.ShiftAssignment>
+
+@{
+    ViewData["Title"] = "Mój grafik";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="rcp-page-title">Mój grafik</h1>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="rcp-card p-4 text-muted">Nie masz jeszcze przypisanych żadnych zmian.</div>
+}
+else
+{
+    <div class="rcp-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Data</th>
+                        <th>Dział</th>
+                        <th>Godziny</th>
+                        <th class="pe-4">Notatka</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var assignment in Model)
+                    {
+                        <tr>
+                            <td class="ps-4">@(assignment.Shift?.Date.ToString("yyyy-MM-dd") ?? "-")</td>
+                            <td class="fw-medium">@(assignment.Shift?.DepartmentName ?? "-")</td>
+                            <td>
+                                @if (assignment.Shift != null)
+                                {
+                                    <span>@assignment.Shift.StartTime.ToString(@"hh\:mm") – @assignment.Shift.EndTime.ToString(@"hh\:mm")</span>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
+                            <td class="pe-4 text-muted">@(string.IsNullOrWhiteSpace(assignment.Note) ? "-" : assignment.Note)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

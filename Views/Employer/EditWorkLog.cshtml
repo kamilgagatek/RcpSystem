@@ -1,0 +1,51 @@
+@model RcpSystem.Models.WorkLog
+
+@{
+    ViewData["Title"] = "Edycja odbicia";
+    bool isDirectionIn = Model.Direction == "IN";
+    bool isDirectionOut = Model.Direction == "OUT";
+}
+
+<div class="mb-3">
+    <h1 class="page-title">Edycja odbicia #@Model.Id</h1>
+</div>
+
+<div class="panel" style="max-width: 500px;">
+    <div class="panel-body">
+        <dl class="row mb-3 small">
+            <dt class="col-sm-4 text-muted fw-normal">Pracownik</dt>
+            <dd class="col-sm-8 fw-medium">@(Model.User != null ? $"{Model.User.FirstName} {Model.User.LastName}" : Model.UserId)</dd>
+
+            <dt class="col-sm-4 text-muted fw-normal">Karta</dt>
+            <dd class="col-sm-8 font-monospace">@(Model.RfidCard?.CardUid ?? "-")</dd>
+        </dl>
+
+        <form asp-action="EditWorkLog" method="post">
+            <input type="hidden" name="id" value="@Model.Id" />
+
+            <div class="mb-3">
+                <label for="scanTime" class="form-label">Data i godzina</label>
+                <input type="datetime-local"
+                       id="scanTime"
+                       name="scanTime"
+                       step="1"
+                       class="form-control"
+                       value="@Model.ScanTime.ToString("yyyy-MM-ddTHH:mm:ss")"
+                       required />
+            </div>
+
+            <div class="mb-4">
+                <label for="direction" class="form-label">Typ odbicia</label>
+                <select id="direction" name="direction" class="form-select" required>
+                    <option value="IN" selected="@isDirectionIn">Wejście</option>
+                    <option value="OUT" selected="@isDirectionOut">Wyjście</option>
+                </select>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-teal">Zapisz</button>
+                <a asp-action="WorkLogs" class="btn btn-action">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</div>

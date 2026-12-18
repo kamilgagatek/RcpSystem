@@ -1,0 +1,241 @@
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <Wire.h>
+#include <SPI.h>
+#include <MFRC522.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+
+const char* wifiNetworkName = "TWOJA_SIEC_WIFI";
+const char* wifiPassword    = "TWOJE_HASLO_WIFI";
+const String serverApiUrl   = "http://IP_KOMPUTERA:5050/api/scan";
+
+#define RST_PIN     0
+#define MISO_PIN    1
+#define BUZZER_PIN  2
+#define SCK_PIN     4
+#define SS_PIN      7  
+#define MOSI_PIN    10
+
+#define OLED_SDA    5
+#define OLED_SCL    6
+
+#define LED_GREEN   3
+#define LED_BLUE    20  
+#define LED_RED     21  
+#define BUZZER_ON   LOW
+#define BUZZER_OFF  HIGH
+
+#define X_OFF 28
+#define Y_OFF 24
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+MFRC522 rfid(SS_PIN, RST_PIN);
+
+String fitLine(const String& text, int maxChars = 12) {
+  if ((int)text.length() <= maxChars) {
+    return text;
+  }
+  return text.substring(0, maxChars - 1) + ".";
+}
+
+void printCenteredLine(const String& text, int yPosition) {
+  String safeText = fitLine(text, 12);
+  int centeredX = X_OFF + max(0, (72 - (int)safeText.length() * 6) / 2);
+  display.setCursor(centeredX, Y_OFF + yPosition);
+  display.println(safeText);
+}
+
+void showScreenLines(const String& lineOne, const String& lineTwo, const String& lineThree) {
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+
+  if (lineOne.length() > 0)   printCenteredLine(lineOne, 4);
+  if (lineTwo.length() > 0)   printCenteredLine(lineTwo, 16);
+  if (lineThree.length() > 0) printCenteredLine(lineThree, 28);
+
+  display.display();
+}
+
+void showScreenLines4(const String& lineOne, const String& lineTwo, const String& lineThree, const String& lineFour) {
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+
+  if (lineOne.length() > 0)   printCenteredLine(lineOne, 0);
+  if (lineTwo.length() > 0)   printCenteredLine(lineTwo, 10);
+  if (lineThree.length() > 0) printCenteredLine(lineThree, 20);
+  if (lineFour.length() > 0)  printCenteredLine(lineFour, 30);
+
+  display.display();
+}
+
+void showIdleScreen() {
+  showScreenLines("Przyloz", "karte...", "");
+}
+
+String extractJsonValue(const String& jsonPayload, const String& fieldName) {
+  String searchKey = "\"" + fieldName + "\":\"";
+  int startIndex = jsonPayload.indexOf(searchKey);
+  if (startIndex == -1) {
+    return "";
+  }
+  startIndex += searchKey.length();
+  int endIndex = jsonPayload.indexOf("\"", startIndex);
+  if (endIndex == -1) {
+    return "";
+  }
+  return jsonPayload.substring(startIndex, endIndex);
+}
+
+void ensureWifiConnected() {
+  if (WiFi.status() == WL_CONNECTED) {
+    digitalWrite(LED_BLUE, HIGH);
+    return;
+  }
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(wifiNetworkName, wifiPassword);
+  showScreenLines("Laczenie", "z WiFi...", "");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    digitalWrite(LED_BLUE, HIGH);
+    delay(250);
+    digitalWrite(LED_BLUE, LOW);
+    delay(250);
+  }
+
+  digitalWrite(LED_BLUE, HIGH);
+  Serial.println("Polaczono z WiFi. IP plytki: " + WiFi.localIP().toString());
+  showIdleScreen();
+}
+
+void processCardWithServer(const String& scannedCardUid) {
+  ensureWifiConnected();
+  showScreenLines("Sprawdzam", scannedCardUid, "...");
+
+  HTTPClient httpClient;
+  httpClient.begin(serverApiUrl);
+  httpClient.addHeader("Content-Type", "application/json");
+
+  String jsonRequestBody = "{\"cardUid\":\"" + scannedCardUid + "\"}";
+  int httpStatusCode = httpClient.POST(jsonRequestBody);
+
+  if (httpStatusCode == 200) {
+    String responsePayload = httpClient.getString();
+    Serial.println("Odpowiedz serwera: " + responsePayload);
+
+    String accessStatus  = extractJsonValue(responsePayload, "status");
+    String scanDirection = extractJsonValue(responsePayload, "direction");
+    String firstName     = extractJsonValue(responsePayload, "displayFirstName");
+    String lastName      = extractJsonValue(responsePayload, "displayLastName");
+
+    bool hasName = (firstName.length() > 0 || lastName.length() > 0);
+
+    if (accessStatus == "GRANTED") {
+
+      digitalWrite(LED_GREEN, HIGH);
+      digitalWrite(BUZZER_PIN, BUZZER_ON);
+      delay(200);
+      digitalWrite(BUZZER_PIN, BUZZER_OFF);
+
+      if (scanDirection == "IN") {
+        Serial.println("WEJSCIE: Milej pracy " + firstName + " " + lastName);
+        if (hasName) {
+          showScreenLines("Milej pracy", firstName, lastName);
+        } else {
+          showScreenLines("Milej pracy", scannedCardUid, "");
+        }
+        delay(2500);
+      } else {
+        Serial.println("WYJSCIE: Czesc " + firstName + " " + lastName + "! Poprawnie odnotowano zakonczenie pracy / przerwe.");
+        if (hasName) {
+          if (lastName.length() > 0) {
+            showScreenLines("Czesc", firstName, lastName + "!");
+          } else {
+            showScreenLines("Czesc", firstName + "!", "");
+          }
+        } else {
+          showScreenLines("Czesc!", scannedCardUid, "");
+        }
+        delay(1800);
+
+        showScreenLines4("Poprawnie", "odnotowano", "koniec pracy", "/ przerwe");
+        delay(2200);
+      }
+
+      digitalWrite(LED_GREEN, LOW);
+    } else {
+      digitalWrite(LED_RED, HIGH);
+      showScreenLines("ODMOWA", scannedCardUid, "Brak dostepu");
+
+      delay(2200);
+      digitalWrite(LED_RED, LOW);
+    }
+  } else {
+    Serial.println("Blad polaczenia HTTP: " + String(httpStatusCode));
+    digitalWrite(LED_RED, HIGH);
+    showScreenLines("Blad serwera", "Kod: " + String(httpStatusCode), "");
+
+    delay(2200);
+    digitalWrite(LED_RED, LOW);
+  }
+
+  httpClient.end();
+  showIdleScreen();
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(300);
+
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, BUZZER_OFF);
+
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+  pinMode(LED_BLUE, OUTPUT);
+
+  digitalWrite(LED_GREEN, LOW);
+  digitalWrite(LED_RED, LOW);
+  digitalWrite(LED_BLUE, LOW);
+
+  Wire.begin(OLED_SDA, OLED_SCL);
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("BLAD: Nie wykryto ekranu SSD1306 (0x3C)!");
+  }
+  display.setTextWrap(false);
+
+  SPI.begin(SCK_PIN, MISO_PIN, MOSI_PIN, SS_PIN);
+  rfid.PCD_Init();
+
+  ensureWifiConnected();
+  Serial.println("System RCP gotowy.");
+}
+
+void loop() {
+  if (WiFi.status() != WL_CONNECTED) {
+    ensureWifiConnected();
+  }
+
+  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) {
+    return;
+  }
+
+  String scannedCardUid = "";
+  for (byte byteIndex = 0; byteIndex < rfid.uid.size; byteIndex++) {
+    if (rfid.uid.uidByte[byteIndex] < 0x10) {
+      scannedCardUid += "0";
+    }
+    scannedCardUid += String(rfid.uid.uidByte[byteIndex], HEX);
+  }
+  scannedCardUid.toUpperCase();
+
+  Serial.println("Zeskanowano karte: " + scannedCardUid);
+  processCardWithServer(scannedCardUid);
+
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+}

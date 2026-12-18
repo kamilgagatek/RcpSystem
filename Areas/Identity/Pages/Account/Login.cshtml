@@ -1,0 +1,66 @@
+@page
+@model RcpSystem.Areas.Identity.Pages.Account.LoginModel
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Logowanie";
+}
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Logowanie - RCP System</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-card">
+            <div class="small fw-bold text-uppercase mb-3" style="color: var(--teal); letter-spacing: 0.08em;">
+                RCP System
+            </div>
+
+            <h1 class="h5 fw-semibold mb-1">Zaloguj się</h1>
+            <p class="text-muted small mb-4">Rejestracja czasu pracy pracowników</p>
+
+            <form id="account" method="post" asp-route-returnUrl="@Model.ReturnUrl">
+                @if (ViewData.ModelState.TryGetValue(string.Empty, out var rootErrors) && rootErrors.Errors.Count > 0)
+                {
+                    <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+                        @foreach (var error in rootErrors.Errors)
+                        {
+                            <div>@error.ErrorMessage</div>
+                        }
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="Input.Email" class="form-label">Adres e-mail</label>
+                    <input asp-for="Input.Email" class="form-control" autocomplete="username" placeholder="imie@rcp.pl" required />
+                    <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Password" class="form-label">Hasło</label>
+                    <input asp-for="Input.Password" type="password" class="form-control" autocomplete="current-password" placeholder="Wpisz hasło" required />
+                    <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input class="form-check-input" asp-for="Input.RememberMe" />
+                    <label class="form-check-label small text-muted" asp-for="Input.RememberMe">
+                        Zapamiętaj mnie
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-teal w-100">Zaloguj</button>
+            </form>
+
+            <div class="text-center mt-3 pt-2 border-top">
+                <a asp-controller="Home" asp-action="Index" class="small text-muted text-decoration-none">Wróć na stronę główną</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

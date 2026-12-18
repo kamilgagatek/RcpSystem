@@ -1,0 +1,13 @@
+@page
+@{
+    ViewData["Title"] = "Brak dostępu";
+    Layout = "/Views/Shared/_Layout.cshtml";
+}
+
+<div class="rcp-card p-4" style="max-width: 520px;">
+    <h1 class="h5 fw-semibold mb-2">Brak dostępu</h1>
+    <p class="text-muted small mb-4">
+        Twoje konto nie ma uprawnień do wyświetlenia tej strony. Zaloguj się na konto z odpowiednią rolą albo wróć do panelu głównego.
+    </p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-teal">Wróć na stronę główną</a>
+</div>

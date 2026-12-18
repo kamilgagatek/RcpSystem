@@ -1,0 +1,64 @@
+@model List<RcpSystem.Models.WorkLog>
+
+@{
+    ViewData["Title"] = "Odbicia";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="page-title">Odbicia</h1>
+    <a asp-action="AuditLogs" class="btn btn-action btn-sm">Historia zmian</a>
+</div>
+
+<div class="panel overflow-hidden">
+    @if (!Model.Any())
+    {
+        <div class="panel-body text-muted small">Brak zarejestrowanych odbić.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">#</th>
+                        <th>Data i czas</th>
+                        <th>Typ</th>
+                        <th>Pracownik</th>
+                        <th>Karta</th>
+                        <th class="text-end pe-3">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var workLog in Model)
+                    {
+                        <tr>
+                            <td class="ps-3 text-muted">@workLog.Id</td>
+                            <td>@workLog.ScanTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>
+                                @if (workLog.Direction == "IN")
+                                {
+                                    <span class="dir-in">Wejście</span>
+                                }
+                                else
+                                {
+                                    <span class="dir-out">Wyjście</span>
+                                }
+                            </td>
+                            <td class="fw-medium">@(workLog.User != null ? $"{workLog.User.FirstName} {workLog.User.LastName}" : workLog.UserId)</td>
+                            <td class="font-monospace">@(workLog.RfidCard?.CardUid ?? "-")</td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex gap-2">
+                                    <a asp-action="EditWorkLog" asp-route-id="@workLog.Id" class="btn btn-sm btn-action">Edytuj</a>
+                                    <form asp-action="DeleteWorkLog" method="post" onsubmit="return confirm('Usunąć odbicie #@workLog.Id?');">
+                                        <input type="hidden" name="id" value="@workLog.Id" />
+                                        <button type="submit" class="btn btn-sm btn-action-danger">Usuń</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

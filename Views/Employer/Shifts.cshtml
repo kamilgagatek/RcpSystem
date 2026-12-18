@@ -1,0 +1,116 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@model List<RcpSystem.Models.Shift>
+
+@{
+    ViewData["Title"] = "Działy i grafik";
+    var usersSelectList = ViewBag.UsersSelectList as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+}
+
+<div class="mb-3">
+    <h1 class="page-title">Działy i grafik</h1>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel-header">
+        <h2 class="panel-title">Dodaj dzień</h2>
+    </div>
+    <div class="panel-body">
+        <form asp-action="CreateShift" method="post" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="departmentName" class="form-label">Dział</label>
+                <input type="text" id="departmentName" name="departmentName" class="form-control" maxlength="50" placeholder="np. Magazyn" required />
+            </div>
+            <div class="col-md-3">
+                <label for="date" class="form-label">Data</label>
+                <input type="date" id="date" name="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-2">
+                <label for="startTime" class="form-label">Od</label>
+                <input type="time" id="startTime" name="startTime" class="form-control" value="08:00" required />
+            </div>
+            <div class="col-md-2">
+                <label for="endTime" class="form-label">Do</label>
+                <input type="time" id="endTime" name="endTime" class="form-control" value="16:00" required />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-teal w-100">Dodaj</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="panel">
+        <div class="panel-body text-muted small">Brak zaplanowanych dni.</div>
+    </div>
+}
+else
+{
+    @foreach (var shift in Model)
+    {
+        <div class="panel mb-3">
+            <div class="panel-header">
+                <div>
+                    <span class="fw-semibold">@shift.DepartmentName</span>
+                    <span class="text-muted small ms-2">
+                        @shift.Date.ToString("yyyy-MM-dd") &middot; @shift.StartTime.ToString(@"hh\:mm")–@shift.EndTime.ToString(@"hh\:mm")
+                    </span>
+                </div>
+                <div class="d-inline-flex gap-2">
+                    <a asp-action="EditShift" asp-route-id="@shift.Id" class="btn btn-sm btn-action">Edytuj</a>
+                    <form asp-action="DeleteShift" method="post" onsubmit="return confirm('Usunąć ten wpis razem z przypisaniami?');">
+                        <input type="hidden" name="shiftId" value="@shift.Id" />
+                        <button type="submit" class="btn btn-sm btn-action-danger">Usuń</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="panel-body">
+                @if (shift.ShiftAssignments.Any())
+                {
+                    <ul class="list-group list-group-flush mb-3 border rounded-1">
+                        @foreach (var assignment in shift.ShiftAssignments)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+                                <div>
+                                    <span class="fw-medium">
+                                        @(assignment.User != null ? $"{assignment.User.FirstName} {assignment.User.LastName}" : assignment.UserId)
+                                    </span>
+                                    @if (!string.IsNullOrWhiteSpace(assignment.Note))
+                                    {
+                                        <span class="text-muted small ms-2">@assignment.Note</span>
+                                    }
+                                </div>
+                                <form asp-action="RemoveEmployeeFromShift" method="post">
+                                    <input type="hidden" name="shiftId" value="@shift.Id" />
+                                    <input type="hidden" name="userId" value="@assignment.UserId" />
+                                    <button type="submit" class="btn btn-sm btn-action-danger">Usuń</button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted small mb-3">Brak przypisanych pracowników.</p>
+                }
+
+                <form asp-action="AssignEmployeeToShift" method="post" class="row g-2 align-items-center">
+                    <input type="hidden" name="shiftId" value="@shift.Id" />
+                    <div class="col-md-5">
+                        <select name="userId" class="form-select form-select-sm" asp-items="usersSelectList" required>
+                            <option value="">Wybierz pracownika</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <input type="text" name="note" class="form-control form-control-sm" maxlength="200" placeholder="Notatka (opcjonalnie)" />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-sm btn-teal w-100">Przypisz</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}

@@ -1,0 +1,105 @@
+@model List<RcpSystem.Models.UserListItemViewModel>
+
+@{
+    ViewData["Title"] = "Konta użytkowników";
+    string[] availableRoles = ViewBag.AvailableRoles as string[] ?? new[] { "Employee", "Employer", "Admin" };
+    string currentUserId = ViewBag.CurrentUserId as string ?? string.Empty;
+}
+
+<div class="mb-3">
+    <h1 class="page-title">Konta użytkowników</h1>
+</div>
+
+<div class="panel mb-4">
+    <div class="panel-header">
+        <h2 class="panel-title">Dodaj użytkownika</h2>
+    </div>
+    <div class="panel-body">
+        <form asp-action="CreateUser" method="post" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="firstName" class="form-label">Imię</label>
+                <input type="text" id="firstName" name="firstName" class="form-control" maxlength="50" required />
+            </div>
+            <div class="col-md-3">
+                <label for="lastName" class="form-label">Nazwisko</label>
+                <input type="text" id="lastName" name="lastName" class="form-control" maxlength="50" required />
+            </div>
+            <div class="col-md-6">
+                <label for="email" class="form-label">E-mail</label>
+                <input type="email" id="email" name="email" class="form-control" required />
+            </div>
+            <div class="col-md-5">
+                <label for="password" class="form-label">Hasło startowe</label>
+                <input type="password" id="password" name="password" class="form-control" required />
+            </div>
+            <div class="col-md-4">
+                <label for="role" class="form-label">Rola</label>
+                <select id="role" name="role" class="form-select">
+                    @foreach (var roleOption in availableRoles)
+                    {
+                        string roleLabel = roleOption switch
+                        {
+                            "Admin" => "Administrator",
+                            "Employer" => "Pracodawca",
+                            _ => "Pracownik"
+                        };
+                        <option value="@roleOption">@roleLabel</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-teal w-100">Dodaj</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Użytkownik</th>
+                    <th>E-mail</th>
+                    <th>Rola</th>
+                    <th class="text-center">Karty</th>
+                    <th class="text-center">Odbicia</th>
+                    <th class="text-end pe-3">Akcje</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    bool isSelf = user.Id == currentUserId;
+                    string roleText = user.Role switch
+                    {
+                        "Admin" => "Administrator",
+                        "Employer" => "Pracodawca",
+                        _ => "Pracownik"
+                    };
+
+                    <tr>
+                        <td class="ps-3 fw-medium">@user.FirstName @user.LastName</td>
+                        <td class="text-muted">@user.Email</td>
+                        <td>@roleText</td>
+                        <td class="text-center">@user.CardsCount</td>
+                        <td class="text-center">@user.WorkLogsCount</td>
+                        <td class="text-end pe-3">
+                            <div class="d-inline-flex gap-2">
+                                <a asp-action="EditUser" asp-route-id="@user.Id" class="btn btn-sm btn-action">Edytuj</a>
+                                <a asp-action="ResetPassword" asp-route-id="@user.Id" class="btn btn-sm btn-action">Reset hasła</a>
+                                @if (!isSelf)
+                                {
+                                    <form asp-action="DeleteUser" method="post" onsubmit="return confirm('Usunąć konto @user.Email?');">
+                                        <input type="hidden" name="userId" value="@user.Id" />
+                                        <button type="submit" class="btn btn-sm btn-action-danger">Usuń</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

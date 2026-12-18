@@ -1,0 +1,180 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using RcpSystem.Models
+@inject UserManager<ApplicationUser> UserManager
+@{
+    ViewData["Title"] = "Start";
+    bool isSignedIn = User.Identity?.IsAuthenticated == true;
+    bool isManager = User.IsInRole("Employer") || User.IsInRole("Admin");
+    bool isAdmin = User.IsInRole("Admin");
+
+    ApplicationUser? currentUser = isSignedIn ? await UserManager.GetUserAsync(User) : null;
+    string greetingName = currentUser != null && !string.IsNullOrWhiteSpace(currentUser.FirstName)
+        ? $"{currentUser.FirstName} {currentUser.LastName}".Trim()
+        : (User.Identity?.Name ?? string.Empty);
+}
+
+<div class="mb-4">
+    @if (isSignedIn)
+    {
+        <h1 class="page-title">Witaj, @greetingName</h1>
+        <p class="page-subtitle">Wybierz sekcję, do której chcesz przejść.</p>
+    }
+    else
+    {
+        <h1 class="page-title">RCP System</h1>
+        <p class="page-subtitle">Rejestracja czasu pracy pracowników.</p>
+    }
+</div>
+
+@if (!isSignedIn)
+{
+    <div class="panel" style="max-width: 400px;">
+        <div class="panel-body">
+            <p class="mb-3">Zaloguj się, aby zobaczyć raporty, karty lub swój grafik.</p>
+            <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-teal">Zaloguj się</a>
+        </div>
+    </div>
+}
+else if (isManager)
+{
+    <div class="start-menu">
+        <a asp-controller="Employer" asp-action="AttendanceReport" class="start-item">
+            <div class="start-item-main">
+                <span class="start-item-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3v9h9"></path>
+                        <path d="M21 12a9 9 0 1 1-9-9"></path>
+                    </svg>
+                </span>
+                <div>
+                    <div class="start-item-title">Raport dzienny</div>
+                    <div class="start-item-desc">Kto jest w pracy i bilans godzin</div>
+                </div>
+            </div>
+            <span class="start-item-arrow">&rsaquo;</span>
+        </a>
+
+        <a asp-controller="Employer" asp-action="Cards" class="start-item">
+            <div class="start-item-main">
+                <span class="start-item-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                        <line x1="2" y1="10" x2="22" y2="10"></line>
+                    </svg>
+                </span>
+                <div>
+                    <div class="start-item-title">Karty RFID</div>
+                    <div class="start-item-desc">Przypisywanie i blokowanie kart</div>
+                </div>
+            </div>
+            <span class="start-item-arrow">&rsaquo;</span>
+        </a>
+
+        <a asp-controller="Employer" asp-action="WorkLogs" class="start-item">
+            <div class="start-item-main">
+                <span class="start-item-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <polyline points="12 7 12 12 15 14"></polyline>
+                    </svg>
+                </span>
+                <div>
+                    <div class="start-item-title">Odbicia</div>
+                    <div class="start-item-desc">Historia skanów i korekty</div>
+                </div>
+            </div>
+            <span class="start-item-arrow">&rsaquo;</span>
+        </a>
+
+        <a asp-controller="Employer" asp-action="Shifts" class="start-item">
+            <div class="start-item-main">
+                <span class="start-item-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                </span>
+                <div>
+                    <div class="start-item-title">Działy i grafik</div>
+                    <div class="start-item-desc">Planowanie dni i przypisywanie osób</div>
+                </div>
+            </div>
+            <span class="start-item-arrow">&rsaquo;</span>
+        </a>
+
+        <a asp-controller="Employer" asp-action="AuditLogs" class="start-item">
+            <div class="start-item-main">
+                <span class="start-item-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                </span>
+                <div>
+                    <div class="start-item-title">Historia zmian</div>
+                    <div class="start-item-desc">Dziennik edycji i usunięć odbić</div>
+                </div>
+            </div>
+            <span class="start-item-arrow">&rsaquo;</span>
+        </a>
+
+        @if (isAdmin)
+        {
+            <a asp-controller="Admin" asp-action="Users" class="start-item">
+                <div class="start-item-main">
+                    <span class="start-item-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="start-item-title">Konta użytkowników</div>
+                        <div class="start-item-desc">Dodawanie, edycja, role i hasła</div>
+                    </div>
+                </div>
+                <span class="start-item-arrow">&rsaquo;</span>
+            </a>
+        }
+    </div>
+}
+else
+{
+    <div class="start-menu">
+        <a asp-controller="Employee" asp-action="MyWorkLogs" class="start-item">
+            <div class="start-item-main">
+                <span class="start-item-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <polyline points="12 7 12 12 15 14"></polyline>
+                    </svg>
+                </span>
+                <div>
+                    <div class="start-item-title">Moje odbicia</div>
+                    <div class="start-item-desc">Czas pracy i lista moich skanów</div>
+                </div>
+            </div>
+            <span class="start-item-arrow">&rsaquo;</span>
+        </a>
+
+        <a asp-controller="Employee" asp-action="MyShifts" class="start-item">
+            <div class="start-item-main">
+                <span class="start-item-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                </span>
+                <div>
+                    <div class="start-item-title">Mój grafik</div>
+                    <div class="start-item-desc">Przypisane działy i godziny</div>
+                </div>
+            </div>
+            <span class="start-item-arrow">&rsaquo;</span>
+        </a>
+    </div>
+}

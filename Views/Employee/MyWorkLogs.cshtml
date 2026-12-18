@@ -1,0 +1,108 @@
+@model List<RcpSystem.Models.WorkLog>
+
+@{
+    ViewData["Title"] = "Moje odbicia";
+    var myAttendanceReport = ViewBag.MyAttendanceReport as List<RcpSystem.Models.DailyAttendanceReportRow> ?? new List<RcpSystem.Models.DailyAttendanceReportRow>();
+}
+
+<div class="mb-4">
+    <h1 class="rcp-page-title">Moje odbicia</h1>
+</div>
+
+<div class="rcp-card overflow-hidden mb-4">
+    <div class="px-4 py-3 border-bottom">
+        <h2 class="h6 fw-semibold mb-0">Podsumowanie dzienne</h2>
+    </div>
+    @if (!myAttendanceReport.Any())
+    {
+        <div class="p-4 text-muted">Brak podsumowania dziennego.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Data</th>
+                        <th>Dział</th>
+                        <th>Pierwsze wejście</th>
+                        <th>Ostatnie wyjście</th>
+                        <th class="text-center">Skanów</th>
+                        <th class="text-end pe-4">Czas pracy</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reportRow in myAttendanceReport)
+                    {
+                        int workedMinutes = reportRow.WorkedMinutes ?? 0;
+                        int hours = workedMinutes / 60;
+                        int remainingMinutes = workedMinutes % 60;
+
+                        <tr>
+                            <td class="ps-4">@reportRow.WorkDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                <span class="badge bg-light text-dark border fw-normal">@reportRow.DepartmentName</span>
+                            </td>
+                            <td>@(reportRow.FirstIn?.ToString("HH:mm:ss") ?? "-")</td>
+                            <td>@(reportRow.LastOut?.ToString("HH:mm:ss") ?? "-")</td>
+                            <td class="text-center">@reportRow.ScansCount</td>
+                            <td class="text-end pe-4 fw-medium">
+                                @if (workedMinutes >= 60)
+                                {
+                                    <span>@hours h @remainingMinutes.ToString("D2") m</span>
+                                }
+                                else
+                                {
+                                    <span>@workedMinutes min</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="rcp-card overflow-hidden">
+    <div class="px-4 py-3 border-bottom">
+        <h2 class="h6 fw-semibold mb-0">Wszystkie skany</h2>
+    </div>
+    @if (!Model.Any())
+    {
+        <div class="p-4 text-muted">Brak zapisanych skanów.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Data i czas</th>
+                        <th>Kierunek</th>
+                        <th class="pe-4">Karta</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var workLog in Model)
+                    {
+                        <tr>
+                            <td class="ps-4">@workLog.ScanTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>
+                                @if (workLog.Direction == "IN")
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Wejście</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Wyjście</span>
+                                }
+                            </td>
+                            <td class="font-monospace pe-4">@(workLog.RfidCard?.CardUid ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

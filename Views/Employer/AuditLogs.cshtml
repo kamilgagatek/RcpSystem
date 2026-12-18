@@ -1,0 +1,56 @@
+@model List<RcpSystem.Models.AuditLog>
+
+@{
+    ViewData["Title"] = "Historia zmian";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="page-title">Historia zmian</h1>
+    <a asp-action="WorkLogs" class="btn btn-action btn-sm">Wróć do odbić</a>
+</div>
+
+<div class="panel overflow-hidden">
+    @if (!Model.Any())
+    {
+        <div class="panel-body text-muted small">Brak zapisanych zmian.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">#</th>
+                        <th>Odbicie</th>
+                        <th>Czas zmiany</th>
+                        <th>Operacja</th>
+                        <th>Kto zmienił</th>
+                        <th>Poprzednia wartość</th>
+                        <th class="pe-3">Nowa wartość</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var auditLog in Model)
+                    {
+                        string actionLabel = auditLog.ActionType.ToUpper() switch
+                        {
+                            "DELETE" => "Usunięcie",
+                            "UPDATE" => "Edycja",
+                            _ => auditLog.ActionType
+                        };
+
+                        <tr>
+                            <td class="ps-3 text-muted">@auditLog.Id</td>
+                            <td>#@auditLog.WorkLogId</td>
+                            <td>@auditLog.ChangedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@actionLabel</td>
+                            <td class="fw-medium">@(string.IsNullOrWhiteSpace(auditLog.ChangedBy) ? "Brak danych" : auditLog.ChangedBy)</td>
+                            <td class="font-monospace small">@(auditLog.OldValue ?? "-")</td>
+                            <td class="font-monospace small pe-3">@(auditLog.NewValue ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
